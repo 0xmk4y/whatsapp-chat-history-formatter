@@ -30,14 +30,19 @@ export default function ChatViewer({ chatData }: ChatViewerProps) {
     let pendingMessage: ChatMessage | null = null
   
     lines.forEach((line) => {
-      // Try format 1: [11/11/2024, 13:57:23] Name: Message
-      let match = line.match(/^\[(\d{2}\/\d{2}\/\d{4}),\s*(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.+)$/)
-      let isFormat1 = true
+      let match = null
       
-      // If format 1 doesn't match, try format 2: 17/06/2025, 10:14 am - Name: Message
+      // Try format 1: [9/22/24, 6:46:57 PM] Name: Message (short year)
+      match = line.match(/^\[(\d{1,2}\/\d{1,2}\/\d{2}),\s*(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\]\s*(.+)$/i)
+      
+      // Try format 2: [11/11/2024, 13:57:23] Name: Message (full year)
+      if (!match) {
+        match = line.match(/^\[(\d{2}\/\d{2}\/\d{4}),\s*(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.+)$/)
+      }
+      
+      // Try format 3: 17/06/2025, 10:14 am - Name: Message (dash format)
       if (!match) {
         match = line.match(/^(\d{2}\/\d{2}\/\d{4}),\s*(\d{1,2}:\d{2}\s*[ap]m)\s*-\s*(.+)$/)
-        isFormat1 = false
       }
 
       if (match) {
@@ -76,7 +81,7 @@ export default function ChatViewer({ chatData }: ChatViewerProps) {
           // System message (no colon separator)
           let type: ChatMessage["type"] = "system"
           
-          if (content.includes("joined using") || content.includes("was added") || content.includes("You were added")) {
+          if (content.includes("joined using") || content.includes("was added") || content.includes("You were added") || content.includes("added ~")) {
             type = "join"
           } else if (content.includes("left")) {
             type = "leave"
@@ -84,7 +89,8 @@ export default function ChatViewer({ chatData }: ChatViewerProps) {
             content.includes("changed") ||
             content.includes("created") ||
             content.includes("pinned") ||
-            content.includes("changed their phone number")
+            content.includes("changed their phone number") ||
+            content.includes("joined using this group's invite link")
           ) {
             type = "admin"
           }
